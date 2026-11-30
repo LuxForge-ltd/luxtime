@@ -20,7 +20,8 @@ _None recorded yet. Record each approved plan here: what was approved, by whom, 
 | 04 | `phase-04-sync-agent-governance` | Merged | 0.0.5 | opened by Sync-RepoGovernance.ps1 | Operator ran the sync with -OpenPullRequest, 2026-11-15 01:32 UTC |
 | 05 | `phase-05-continue-main-version` | Merged | 0.1.1 | see pull requests | Ben, 2026-11-15 01:25 UTC, Pillars project thread "Finish all phases and deploy via Joyeuse" (overnight approval to build, merge and deploy) |
 | 06 | `phase-06-sync-agent-governance` | Merged (`b60701a`) | 0.1.2 | [#6](https://github.com/LuxForge-ltd/luxtime/pull/6) | Ben, 2026-11-26, plan "Approve, run all" (LuxDBDiagram session "LuxForge Delivery work board rollout"), recorded in Pillars PHASES.md under Approved Plan: Centralised Work Management; sync run 2026-11-27 13:26 UTC |
-| 07 | `phase-07-record-merged-syncs` | PR open, awaiting operator merge | 0.1.3 | opened by Sync-RepoGovernance.ps1 | Ben, 2026-11-27, question card "Approve all, with merges" (LuxDBDiagram session "LuxForge Delivery work board rollout"), recorded in Pillars PHASES.md under Approved Plan: Centralised Work Management; sync run 2026-11-27 18:28 UTC |
+| 07 | `phase-07-record-merged-syncs` | Merged (`62a1073`) | 0.1.3 | [#7](https://github.com/LuxForge-ltd/luxtime/pull/7) | Ben, 2026-11-27, question card "Approve all, with merges" (LuxDBDiagram session "LuxForge Delivery work board rollout"), recorded in Pillars PHASES.md under Approved Plan: Centralised Work Management; sync run 2026-11-27 18:28 UTC |
+| 08 | `phase-08-sync-agent-governance` | PR open, awaiting operator merge | 0.1.4 | opened by Sync-RepoGovernance.ps1 | Ben, 2026-11-30, LuxDBDiagram session "LuxForge Delivery work board rollout": the Jira cut-over ("Straight after") authorises this agent policy 2.7.0 sync and its merge once checks pass (LFD-516); sync run 2026-11-30 18:07 UTC |
 
 ## Handoff Notes
 
