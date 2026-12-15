@@ -1,7 +1,7 @@
-<!-- luxforge-governance:begin policy=2.8.0 target=copilot-repo integration=dev sha256=62e4d007e10c9e22b5e07c53fd3ce63fc93ac9c0c995b7cb8dc5bd5031374c04 -->
+<!-- luxforge-governance:begin policy=2.9.0 target=copilot-repo integration=dev sha256=a9d1bab5ad0004f97d126799168ca7cd348a7ee96cb2c91c38ef175930c97da6 -->
 ## LuxForge agent governance
 
-Generated from LuxForge Pillars agent policy 2.8.0. Do not edit inside this block: the Pillars sync tooling replaces it. Put project-specific guidance outside the block.
+Generated from LuxForge Pillars agent policy 2.9.0. Do not edit inside this block: the Pillars sync tooling replaces it. Put project-specific guidance outside the block.
 
 - Integration branch for this repository: `dev`
 - Phase ledger: `PHASES.md` at the repository root
@@ -11,7 +11,7 @@ Generated from LuxForge Pillars agent policy 2.8.0. Do not edit inside this bloc
 
 1. **Plan first.** Before changing files, creating branches, or committing, present a plan and wait for the operator's explicit approval. Reading and inspecting is always allowed.
 2. **Approved sequences.** When the operator approves a sequence of phases, carry out those phases without asking for plan approval again. Anything outside the approved sequence needs a new plan.
-3. **Versioning.** Project versions use SemVer `MAJOR.MINOR.PATCH`, held in the root `VERSION` file. An unversioned project starts at `0.0.1`. Each completed phase or independently approved change increments PATCH by one. Change MINOR or MAJOR only when the operator says so. The agent policy version is separate and is never used as the project version.
+3. **Versioning.** Project versions use SemVer `MAJOR.MINOR.PATCH`, held in the root `VERSION` file. An unversioned project starts at `0.0.1`. Each completed phase or independently approved change increments PATCH by one, except a change that only adds or updates administrative records which the repository's own versioning document says do not move its version (in Pillars, application registrations and adoption records). Change MINOR or MAJOR only when the operator says so. The agent policy version is separate and is never used as the project version.
 4. **Phase branches.** Each phase uses a new branch named `phase-XX-three-word-description` (two-digit number, three lowercase words), created from the latest integration branch. The integration branch is `Dev` unless the repository's governance block names another; in Pillars it is `main`.
 5. **Report, then wait.** When a phase is complete, report the changes, the tests run and their results, the new version, and the proposed commit message (see rule 13). Do not commit until the operator approves.
 6. **Commit, push, PR.** After commit approval, commit with the approved message, push the phase branch, and open a pull request targeting the integration branch.
