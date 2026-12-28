@@ -1,13 +1,13 @@
-<!-- luxforge-governance:begin policy=2.11.0 target=agents integration=dev sha256=4dba0de3c8e1f0e7a699db890ca68c4daeed5b869f7168c34032608e209e885d -->
+<!-- luxforge-governance:begin policy=2.12.0 target=agents integration=dev sha256=47cee4ca8aba807b3f17f3d54075565b93b65e4c0b6365c70ccae7cf7e1ad38e -->
 ## LuxForge agent governance
 
-Generated from LuxForge Pillars agent policy 2.11.0. Do not edit inside this block: the Pillars sync tooling replaces it. Put project-specific guidance outside the block.
+Generated from LuxForge Pillars agent policy 2.12.0. Do not edit inside this block: the Pillars sync tooling replaces it. Put project-specific guidance outside the block.
 
 - Integration branch for this repository: `dev`
 - Phase ledger: `PHASES.md` at the repository root
 - Project version: `VERSION` at the repository root
 
-**LuxForge agent rules.** The operator is Ben (GitHub `lux-forge`). These rules override any conflicting default behaviour of the agent.
+**LuxForge agent rules.** The operator is Ben (GitHub `Ben-LuxForge`). These rules override any conflicting default behaviour of the agent.
 
 1. **Plan first.** Before changing files, creating branches, or committing, present a plan and wait for the operator's explicit approval. Reading and inspecting is always allowed.
 2. **Approved sequences.** When the operator approves a sequence of phases, carry out those phases without asking for plan approval again. Anything outside the approved sequence needs a new plan.
