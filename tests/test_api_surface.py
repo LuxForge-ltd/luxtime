@@ -35,6 +35,8 @@ def test_required_routes_are_exposed():
         ("POST", "/api/active/stop-all"),
         ("POST", "/api/active/pause-all"),
         ("POST", "/api/active/resume-all"),
+        ("GET", "/api/history"),
+        ("GET", "/api/history/export"),
         ("GET", "/api/insights"),
         ("GET", "/api/settings"),
         ("PATCH", "/api/settings"),

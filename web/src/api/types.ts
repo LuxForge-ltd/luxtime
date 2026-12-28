@@ -1,6 +1,7 @@
 export type SessionStatus = 'running' | 'paused' | 'stopped'
 export type PauseMode = 'manual' | 'away' | 'sleep' | 'lock'
 export type WorkTypeName = 'Development' | 'Design' | 'Research' | 'Operations' | 'Admin' | 'Business'
+export type HistoryPeriod = 'today' | 'week' | 'month' | 'all'
 export type InsightPeriod = 'week' | 'month' | 'quarter' | 'year' | 'all'
 
 export type ApiStatus = {
@@ -47,6 +48,8 @@ export type ApiSession = {
   created_at: string
   updated_at: string
   segments?: ApiSegment[] | null
+  /** Notional labour value of the tracked time, worked out by the API. */
+  value: string | number
 }
 
 export type ApiSettings = {
@@ -92,4 +95,15 @@ export type ApiInsights = {
     }>
   }>
   session_lengths: Array<{ label: string; count: number }>
+}
+
+export type ApiHistory = {
+  period: HistoryPeriod
+  range_start: string | null
+  range_end: string
+  session_count: number
+  total_seconds: number
+  total_value: string | number
+  concurrent: boolean
+  sessions: ApiSession[]
 }

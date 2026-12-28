@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ActiveTimer, Project } from '../../App'
-import { formatElapsed, calcValue } from '../../App'
+import { formatElapsed, formatMoney } from '../../App'
 
 type Props = {
   timers: ActiveTimer[]
@@ -137,7 +137,7 @@ function TimerRow({
             Started {timer.startedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
           </span>
           <span>·</span>
-          <span>Notional value {calcValue(timer.elapsed, timer.rate)}</span>
+          <span>Notional value {formatMoney(timer.value)}</span>
         </div>
 
         {/* Actions */}

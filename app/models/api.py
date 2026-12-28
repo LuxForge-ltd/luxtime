@@ -7,8 +7,9 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
+from app.core.history import HistoryPeriod, session_value
 from app.core.session_state import SessionStatus
 
 WorkType = Literal["Development", "Design", "Research", "Operations", "Admin", "Business"]
@@ -146,6 +147,12 @@ class SessionResponse(StrictModel):
     updated_at: datetime
     segments: list[SegmentResponse] | None = None
 
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def value(self) -> Decimal:
+        """Notional labour value of the tracked time, to the penny."""
+        return session_value(self.total_seconds, self.hourly_rate)
+
 
 class BulkActionResponse(StrictModel):
     sessions: list[SessionResponse]
@@ -232,3 +239,14 @@ class InsightsResponse(StrictModel):
     work_types: list[InsightWorkType]
     days: list[InsightDay]
     session_lengths: list[SessionLengthBucket]
+
+
+class HistoryResponse(StrictModel):
+    period: HistoryPeriod
+    range_start: datetime | None
+    range_end: datetime
+    session_count: int
+    total_seconds: int
+    total_value: Decimal
+    concurrent: bool
+    sessions: list[SessionResponse]

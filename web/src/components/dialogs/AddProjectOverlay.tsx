@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Project, WorkType } from '../../App'
-import { WORK_TYPES } from '../../App'
+import { WORK_TYPES, toProject } from '../../App'
+import { useProjectSearch } from '../../api/useProjectSearch'
 
 type Props = {
   projects: Project[]
@@ -15,10 +16,9 @@ export default function AddProjectOverlay({ projects, onStart, onClose }: Props)
   const [search, setSearch] = useState('')
   const [showDropdown, setShowDropdown] = useState(false)
 
-  const activeProjects = projects.filter(p => p.active)
-  const filtered = search
-    ? activeProjects.filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
-    : activeProjects
+  // The API finds the active projects that match what has been typed.
+  const { results, failed } = useProjectSearch(search, showDropdown)
+  const filtered = results.map(toProject)
   const selectedData = projects.find(p => p.name === selectedProject)
 
   function handleStart() {
@@ -103,6 +103,11 @@ export default function AddProjectOverlay({ projects, onStart, onClose }: Props)
                   <span style={{ color: 'var(--color-text)' }}>{p.name}</span>
                 </div>
               ))}
+              {filtered.length === 0 && (
+                <div className="px-3 py-2 text-sm" style={{ color: 'var(--color-muted)' }}>
+                  {failed ? 'Projects could not be loaded' : 'No projects found'}
+                </div>
+              )}
             </div>
           )}
         </div>

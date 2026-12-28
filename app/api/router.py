@@ -6,13 +6,15 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 
 from app.api.dependencies import get_database
+from app.core.history import HistoryPeriod
 from app.data.database import Database
 from app.models.api import (
     BulkActionResponse,
     HealthResponse,
+    HistoryResponse,
     InsightPeriod,
     InsightsResponse,
     ProjectCreate,
@@ -31,6 +33,7 @@ from app.models.api import (
     SettingsResponse,
     StatusResponse,
 )
+from app.services.history import HistoryService
 from app.services.insights import InsightsService
 from app.services.projects import ProjectService
 from app.services.sessions import SessionService
@@ -82,8 +85,12 @@ def application_status(database: DatabaseDependency) -> StatusResponse:
 
 
 @router.get("/projects", response_model=list[ProjectResponse])
-def list_projects(database: DatabaseDependency) -> list[dict]:
-    return ProjectService(database).list()
+def list_projects(
+    database: DatabaseDependency,
+    search: str | None = Query(default=None, max_length=120),
+    active: bool | None = None,
+) -> list[dict]:
+    return ProjectService(database).list(search=search, active=active)
 
 
 @router.post("/projects", response_model=ProjectResponse, status_code=status.HTTP_201_CREATED)
@@ -183,6 +190,29 @@ def stop_all(payload: SessionStop, database: DatabaseDependency) -> dict:
     return {
         "sessions": SessionService(database).stop_all(payload.at, payload.reason)
     }
+
+
+@router.get("/history", response_model=HistoryResponse)
+def history(
+    database: DatabaseDependency,
+    period: HistoryPeriod = Query(default="week"),
+    tz: str | None = Query(default=None, max_length=64),
+) -> dict:
+    return HistoryService(database).history(period, tz)
+
+
+@router.get("/history/export", response_class=PlainTextResponse)
+def export_history(
+    database: DatabaseDependency,
+    period: HistoryPeriod = Query(default="week"),
+    tz: str | None = Query(default=None, max_length=64),
+) -> Response:
+    body = HistoryService(database).export_csv(period, tz)
+    return Response(
+        content=body.encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="luxtime-{period}.csv"'},
+    )
 
 
 @router.get("/insights", response_model=InsightsResponse)

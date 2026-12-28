@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
@@ -96,3 +97,66 @@ def test_branding_settings_are_persisted(database):
                 accent_color=original["accent_color"],
             )
         )
+
+
+def test_history_totals_export_and_project_search_come_from_the_api(database):
+    config = AppConfig.from_environment()
+    suffix = uuid4().hex[:10]
+    projects = ProjectService(database)
+    sessions = SessionService(database)
+    created_ids = []
+    try:
+        alpha = projects.create(ProjectCreate(name=f"History 100%_{suffix}", code="HA"))
+        created_ids.append(alpha["id"])
+        beta = projects.create(ProjectCreate(name=f"Other {suffix}", code="HB"))
+        created_ids.append(beta["id"])
+        now = datetime.now(timezone.utc)
+        old = sessions.start(
+            SessionStart(project_id=alpha["id"], started_at=now - timedelta(days=400))
+        )
+        sessions.stop(old["id"], at=now - timedelta(days=400) + timedelta(minutes=30))
+        recent = sessions.start(
+            SessionStart(project_id=alpha["id"], started_at=now - timedelta(minutes=50))
+        )
+        sessions.stop(recent["id"], at=now - timedelta(minutes=20))
+        running = sessions.start(SessionStart(project_id=beta["id"], started_at=now))
+        projects.update(beta["id"], ProjectPatch(active=False))
+
+        with TestClient(create_app(config)) as client:
+            everything = client.get("/api/history", params={"period": "all", "tz": "UTC"}).json()
+            ids = [row["id"] for row in everything["sessions"]]
+            assert str(old["id"]) in ids and str(recent["id"]) in ids
+            assert str(running["id"]) not in ids
+            assert everything["session_count"] == len(ids)
+            assert everything["total_seconds"] == sum(r["total_seconds"] for r in everything["sessions"])
+            mine = {row["id"]: row for row in everything["sessions"]}
+            rate = Decimal(mine[str(recent["id"])]["hourly_rate"])
+            assert Decimal(mine[str(recent["id"])]["value"]) == (rate / 2).quantize(Decimal("0.01"))
+
+            this_month = client.get("/api/history", params={"period": "month", "tz": "UTC"}).json()
+            month_ids = {row["id"] for row in this_month["sessions"]}
+            assert str(old["id"]) not in month_ids
+            assert this_month["range_start"].startswith(now.strftime("%Y-%m-01T00:00:00"))
+
+            refused = client.get("/api/history", params={"tz": "Mars/Olympus"})
+            assert refused.status_code == 400
+            assert client.get("/api/history", params={"period": "year"}).status_code == 422
+
+            export = client.get("/api/history/export", params={"period": "all", "tz": "UTC"})
+            assert export.status_code == 200
+            assert export.headers["content-type"].startswith("text/csv")
+            assert 'filename="luxtime-all.csv"' in export.headers["content-disposition"]
+            assert f'"History 100%_{suffix}"' in export.text
+
+            found = client.get("/api/projects", params={"search": f"100%_{suffix.upper()}"}).json()
+            assert [p["id"] for p in found] == [str(alpha["id"])]
+            assert client.get("/api/projects", params={"search": f"100x_{suffix}"}).json() == []
+            active = client.get("/api/projects", params={"search": suffix, "active": "true"}).json()
+            assert [p["id"] for p in active] == [str(alpha["id"])]
+        sessions.stop(running["id"], at=now + timedelta(minutes=1))
+    finally:
+        for project_id in created_ids:
+            database.execute(
+                "DELETE FROM luxtime.work_sessions WHERE project_id = %s", (project_id,)
+            )
+            database.execute("DELETE FROM luxtime.projects WHERE id = %s", (project_id,))

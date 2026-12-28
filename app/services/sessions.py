@@ -14,7 +14,7 @@ from app.models.api import PauseMode, SegmentPatch, SessionPatch, SessionStart
 
 log = logger.bind(component="luxtime.sessions")
 
-_SESSION_SELECT = """
+SESSION_SELECT = """
 SELECT s.id, s.project_id, p.name AS project, p.color AS project_color,
        s.work_type, s.description, s.hourly_rate, s.status, s.pause_mode,
        s.started_at, s.stopped_at, s.stop_reason,
@@ -60,17 +60,17 @@ class SessionService:
         where = f" WHERE {' AND '.join(filters)}" if filters else ""
         values.append(limit)
         return self.database.fetch_all(
-            _SESSION_SELECT + where + " ORDER BY s.started_at DESC LIMIT %s",
+            SESSION_SELECT + where + " ORDER BY s.started_at DESC LIMIT %s",
             tuple(values),
         )
 
     def active(self) -> list[dict]:
         return self.database.fetch_all(
-            _SESSION_SELECT + " WHERE s.status IN ('running', 'paused') ORDER BY s.started_at"
+            SESSION_SELECT + " WHERE s.status IN ('running', 'paused') ORDER BY s.started_at"
         )
 
     def get(self, session_id: UUID, *, include_segments: bool = False) -> dict:
-        session = self.database.fetch_one(_SESSION_SELECT + " WHERE s.id = %s", (session_id,))
+        session = self.database.fetch_one(SESSION_SELECT + " WHERE s.id = %s", (session_id,))
         if session is None:
             raise NotFoundError("Session not found")
         if include_segments:

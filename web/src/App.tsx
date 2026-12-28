@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api/client'
-import type { ApiInsights, ApiProject, ApiSession, ApiSettings, ApiStatus, InsightPeriod } from './api/types'
+import type { ApiHistory, ApiInsights, ApiProject, ApiSession, ApiSettings, ApiStatus, HistoryPeriod, InsightPeriod } from './api/types'
 import AppShell from './components/layout/AppShell'
 import TimerView from './components/timer/TimerView'
 import HistoryView from './components/history/HistoryView'
@@ -24,6 +24,7 @@ export type ActiveTimer = {
   startedAt: Date
   elapsed: number
   rate: number
+  value: number
   status: 'running' | 'paused'
   pauseMode: 'manual' | 'away' | 'sleep' | 'lock' | null
 }
@@ -41,6 +42,16 @@ export type HistoryEntry = {
   description: string
   stopReason: string
   rate: number
+  value: number
+  concurrent: boolean
+}
+
+export type History = {
+  period: HistoryPeriod
+  entries: HistoryEntry[]
+  sessionCount: number
+  totalSeconds: number
+  totalValue: number
   concurrent: boolean
 }
 
@@ -83,11 +94,12 @@ export function formatDuration(seconds: number): string {
   return `${h}h ${m}m`
 }
 
-export function calcValue(seconds: number, rate: number): string {
-  return `£${((seconds / 3600) * rate).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+/** Shows a money amount the API worked out. */
+export function formatMoney(value: number): string {
+  return `£${value.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
-const toProject = (project: ApiProject): Project => ({
+export const toProject = (project: ApiProject): Project => ({
   id: project.id,
   name: project.name,
   code: project.code ?? '',
@@ -106,6 +118,7 @@ const toActiveTimer = (session: ApiSession): ActiveTimer => ({
   startedAt: new Date(session.started_at),
   elapsed: session.total_seconds,
   rate: Number(session.hourly_rate),
+  value: Number(session.value),
   status: session.status === 'paused' ? 'paused' : 'running',
   pauseMode: session.pause_mode,
 })
@@ -128,9 +141,19 @@ const toHistoryEntry = (session: ApiSession): HistoryEntry => {
       ? session.stop_reason.charAt(0).toUpperCase() + session.stop_reason.slice(1)
       : '—',
     rate: Number(session.hourly_rate),
+    value: Number(session.value),
     concurrent: session.concurrent,
   }
 }
+
+const toHistory = (history: ApiHistory): History => ({
+  period: history.period,
+  entries: history.sessions.map(toHistoryEntry),
+  sessionCount: history.session_count,
+  totalSeconds: history.total_seconds,
+  totalValue: Number(history.total_value),
+  concurrent: history.concurrent,
+})
 
 const toSettings = (settings: ApiSettings): Settings => ({
   applicationName: settings.application_name,
@@ -161,7 +184,8 @@ const settingNames: Record<keyof Settings, string> = {
 export default function App() {
   const [view, setView] = useState<View>('timer')
   const [activeTimers, setActiveTimers] = useState<ActiveTimer[]>([])
-  const [history, setHistory] = useState<HistoryEntry[]>([])
+  const [history, setHistory] = useState<History | null>(null)
+  const [historyPeriod, setHistoryPeriod] = useState<HistoryPeriod>('week')
   const [projects, setProjects] = useState<Project[]>([])
   const [settings, setSettings] = useState<Settings | null>(null)
   const [insights, setInsights] = useState<ApiInsights | null>(null)
@@ -178,13 +202,13 @@ export default function App() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [status, projectRows, activeRows, stoppedRows, settingRows, insightRows] = await Promise.all([
-        api.status(), api.projects(), api.active(), api.sessions('stopped'), api.settings(), api.insights(insightPeriod),
+      const [status, projectRows, activeRows, historyRows, settingRows, insightRows] = await Promise.all([
+        api.status(), api.projects(), api.active(), api.history(historyPeriod), api.settings(), api.insights(insightPeriod),
       ])
       setAppStatus(status.app_status)
       setProjects(projectRows.map(toProject))
       setActiveTimers(activeRows.map(toActiveTimer))
-      setHistory(stoppedRows.map(toHistoryEntry))
+      setHistory(toHistory(historyRows))
       setSettings(toSettings(settingRows))
       setInsights(insightRows)
       setError(null)
@@ -193,19 +217,19 @@ export default function App() {
       setActiveTimers([])
       setError(caught instanceof Error ? caught.message : 'LuxTime is unavailable')
     }
-  }, [insightPeriod])
+  }, [insightPeriod, historyPeriod])
 
   const refreshWork = useCallback(async () => {
-    const [status, projectRows, activeRows, stoppedRows, insightRows] = await Promise.all([
-      api.status(), api.projects(), api.active(), api.sessions('stopped'), api.insights(insightPeriod),
+    const [status, projectRows, activeRows, historyRows, insightRows] = await Promise.all([
+      api.status(), api.projects(), api.active(), api.history(historyPeriod), api.insights(insightPeriod),
     ])
     setAppStatus(status.app_status)
     setProjects(projectRows.map(toProject))
     setActiveTimers(activeRows.map(toActiveTimer))
-    setHistory(stoppedRows.map(toHistoryEntry))
+    setHistory(toHistory(historyRows))
     setInsights(insightRows)
     setError(null)
-  }, [insightPeriod])
+  }, [insightPeriod, historyPeriod])
 
   useEffect(() => {
     const timer = window.setTimeout(() => void loadAll(), 0)
@@ -242,8 +266,8 @@ export default function App() {
           const rows = await api.projects()
           if (!disposed) setProjects(rows.map(toProject))
         } else if (view === 'history') {
-          const rows = await api.sessions('stopped')
-          if (!disposed) setHistory(rows.map(toHistoryEntry))
+          const rows = await api.history(historyPeriod)
+          if (!disposed) setHistory(toHistory(rows))
         }
       } catch (caught) {
         if (!disposed) setError(caught instanceof Error ? caught.message : 'LuxTime is unavailable')
@@ -256,7 +280,7 @@ export default function App() {
       window.clearTimeout(initial)
       window.clearInterval(timer)
     }
-  }, [insightPeriod, view])
+  }, [historyPeriod, insightPeriod, view])
 
   const runMutation = useCallback(async (action: () => Promise<unknown>) => {
     try {
@@ -330,7 +354,8 @@ export default function App() {
               onAddAnother={() => setDialog('addProject')} />
           )}
           {view === 'history' && (
-            <HistoryView history={history}
+            <HistoryView history={history} period={historyPeriod} onPeriodChange={setHistoryPeriod}
+              exportUrl={api.historyExportUrl(historyPeriod)}
               onDelete={id => void runMutation(() => api.deleteSession(id))} />
           )}
           {view === 'insights' && insights && (
