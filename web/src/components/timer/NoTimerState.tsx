@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Project, WorkType } from '../../App'
-import { WORK_TYPES } from '../../App'
+import { WORK_TYPES, toProject } from '../../App'
+import { useProjectSearch } from '../../api/useProjectSearch'
 
 type Props = {
   projects: Project[]
@@ -14,10 +15,10 @@ export default function NoTimerState({ projects, onStart }: Props) {
   const [search, setSearch] = useState('')
   const [showDropdown, setShowDropdown] = useState(false)
 
-  const activeProjects = projects.filter(p => p.active)
-  const filtered = search
-    ? activeProjects.filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
-    : activeProjects
+  // The API finds the active projects that match what has been typed.
+  const { results, failed } = useProjectSearch(search, showDropdown)
+  const filtered = results.map(toProject)
+  const shortcuts = useProjectSearch('', true).results.slice(0, 3).map(toProject)
 
   const selectedData = projects.find(p => p.name === selectedProject)
 
@@ -100,7 +101,7 @@ export default function NoTimerState({ projects, onStart }: Props) {
               ))}
               {filtered.length === 0 && (
                 <div className="px-3 py-3 text-sm" style={{ color: 'var(--color-muted)' }}>
-                  No projects found
+                  {failed ? 'Projects could not be loaded' : 'No projects found'}
                 </div>
               )}
             </div>
@@ -162,11 +163,11 @@ export default function NoTimerState({ projects, onStart }: Props) {
         </button>
 
         {/* Recent projects hint */}
-        {activeProjects.length > 0 && (
+        {shortcuts.length > 0 && (
           <div className="mt-8">
             <div className="text-xs mb-2" style={{ color: 'var(--color-muted)' }}>Recent</div>
             <div className="flex flex-col gap-1">
-              {activeProjects.slice(0, 3).map(p => (
+              {shortcuts.map(p => (
                 <button
                   key={p.id}
                   className="flex items-center gap-2.5 px-2 py-1.5 rounded text-left text-sm transition-colors"

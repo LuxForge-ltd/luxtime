@@ -1,9 +1,11 @@
 import type {
+  ApiHistory,
   ApiInsights,
   ApiProject,
   ApiSession,
   ApiSettings,
   ApiStatus,
+  HistoryPeriod,
   InsightPeriod,
   WorkTypeName,
 } from './types'
@@ -43,9 +45,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 const json = (value: unknown): string => JSON.stringify(value)
 
+const query = (values: Record<string, string | boolean | undefined>): string => {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== undefined && value !== '') params.set(key, String(value))
+  }
+  const text = params.toString()
+  return text ? `?${text}` : ''
+}
+
+/** The browser's IANA time zone, so the API can start periods at local midnight. */
+const timeZone = (): string | undefined => Intl.DateTimeFormat().resolvedOptions().timeZone || undefined
+
 export const api = {
   status: () => request<ApiStatus>('/status'),
-  projects: () => request<ApiProject[]>('/projects'),
+  projects: (filter: { search?: string; active?: boolean } = {}) =>
+    request<ApiProject[]>(`/projects${query(filter)}`),
   createProject: (payload: { name: string; code?: string; color: string }) =>
     request<ApiProject>('/projects', { method: 'POST', body: json(payload) }),
   updateProject: (id: string, payload: Partial<Pick<ApiProject, 'name' | 'code' | 'color' | 'active'>>) =>
@@ -67,5 +82,8 @@ export const api = {
   settings: () => request<ApiSettings>('/settings'),
   updateSettings: (payload: Record<string, string | number | boolean>) =>
     request<ApiSettings>('/settings', { method: 'PATCH', body: json(payload) }),
+  history: (period: HistoryPeriod) =>
+    request<ApiHistory>(`/history${query({ period, tz: timeZone() })}`),
+  historyExportUrl: (period: HistoryPeriod) => `/api/history/export${query({ period, tz: timeZone() })}`,
   insights: (period: InsightPeriod) => request<ApiInsights>(`/insights?period=${period}`),
 }

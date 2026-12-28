@@ -22,8 +22,23 @@ class ProjectService:
     def __init__(self, database: Database) -> None:
         self.database = database
 
-    def list(self) -> list[dict]:
-        return self.database.fetch_all(_PROJECT_SELECT + " ORDER BY active DESC, name")
+    def list(self, *, search: str | None = None, active: bool | None = None) -> list[dict]:
+        """Projects, active first, optionally only active or archived ones whose
+        name contains ``search`` (case-insensitive)."""
+        filters: list[str] = []
+        values: list[object] = []
+        if active is not None:
+            filters.append("active = %s")
+            values.append(active)
+        term = (search or "").strip()
+        if term:
+            escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            filters.append("name ILIKE %s ESCAPE '\\'")
+            values.append(f"%{escaped}%")
+        where = f" WHERE {' AND '.join(filters)}" if filters else ""
+        return self.database.fetch_all(
+            _PROJECT_SELECT + where + " ORDER BY active DESC, name", tuple(values)
+        )
 
     def get(self, project_id: UUID) -> dict:
         project = self.database.fetch_one(_PROJECT_SELECT + " WHERE id = %s", (project_id,))
